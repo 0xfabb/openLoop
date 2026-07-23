@@ -1,5 +1,6 @@
 from ai.client import client
 from google.genai import types
+from constants.values import taskqueue, resultqueue
 
 
 def spawnAgent(agent_id, agent_name, agent_desc, problem_desc):
@@ -39,3 +40,14 @@ Your goal is to finish this task so another agent can later combine your output 
     print(f"================= Call - 1 - subagent: {agent_name}")
     print(response.text)
     return response.text
+
+
+def TodoAdd(task):
+    taskqueue.append(task)
+
+
+def TodoRead(id):
+    for task in taskqueue:
+        if task.get("id") == id:
+            return task
+    return None

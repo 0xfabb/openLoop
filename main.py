@@ -2,26 +2,10 @@ from google import genai
 from google.genai import types
 from dotenv import load_dotenv
 import json
-from functions.functions import spawnAgent
+from functions.functions import spawnAgent, TodoAdd, TodoRead
 from functions.prompts import MASTER_PROMPT_1, MASTER_PROMPT_2
 from ai.client import client
-
-taskqueue = []
-resultqueue = []
-
-task: {}
-
-
-def TodoAdd(task):
-    taskqueue.append(task)
-
-
-def TodoRead(id):
-    for task in taskqueue:
-        if task.get("id") == id:
-            return task
-    return None
-
+from constants.values import taskqueue, resultqueue
 
 task = "Plan a 5-day trip to Japan for two people with a budget of $3000. Include flights, hotels, daily itinerary, food recommendations, estimated costs, and packing suggestions."
 
@@ -39,7 +23,6 @@ response1 = client.models.generate_content(
         types.Part.from_text(text=task),
     ],
 )
-
 
 print(response1.text)
 text = response1.text.strip()
