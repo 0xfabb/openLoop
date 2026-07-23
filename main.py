@@ -1,8 +1,7 @@
 from google import genai
 from google.genai import types
-from dotenv import load_dotenv
 import json
-from functions.functions import spawnAgent, TodoAdd, TodoRead
+from functions.functions import spawnAgent, TodoAdd, TodoRead, pdfGen
 from functions.prompts import MASTER_PROMPT_1, MASTER_PROMPT_2
 from ai.client import client
 from constants.values import taskqueue, resultqueue
@@ -15,17 +14,39 @@ print(taskqueue)
 
 
 print("================= Call-1 =================")
-response1 = client.models.generate_content(
-    model="gemini-3.6-flash",
-    contents=[
-        types.Part.from_text(text=MASTER_PROMPT_1),
-        types.Part.from_text(text=MASTER_PROMPT_2),
-        types.Part.from_text(text=task),
+response1 = client.responses.create(
+    model="gpt-5.5",
+    input=[
+        {
+            "role": "system",
+            "content": [
+                {
+                    "type": "input_text",
+                    "text": MASTER_PROMPT_1,
+                },
+                {
+                    "type": "input_text",
+                    "text": MASTER_PROMPT_2,
+                },
+            ],
+        },
+        {
+            "role": "user",
+            "content": [
+                {
+                    "type": "input_text",
+                    "text": task,
+                }
+            ],
+        },
     ],
+    stream=True,
 )
 
-print(response1.text)
-text = response1.text.strip()
+print(response1.output_text)
+
+print(response1.output_text)
+text = response1.output_text.strip()
 
 if text.startswith("```"):
     text = text.removeprefix("```json").removeprefix("```")
@@ -41,15 +62,24 @@ for task in plan["tasks"]:
 for task in taskqueue:
     print("id of this task is - ", task["id"])
     print("agent is - ", task["agent_assigned_name"])
-    spawnAgent(
+    sub_agent_response = spawnAgent(
         task["id"],
         task["agent_assigned_name"],
         task["agent_assigned_desc"],
         task["problem_description"],
     )
 
+    taskResult = {
+        "agent_name": task["agent_assigned_name"],
+        "agent_response": sub_agent_response,
+    }
+    resultqueue.append(taskResult)
+
 print("After the loop the task queue looks like - ")
 print(taskqueue)
+
+
+pdfGen()
 
 
 # for step in range(int(steps)):

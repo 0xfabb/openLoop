@@ -1,6 +1,7 @@
 from ai.client import client
 from google.genai import types
 from constants.values import taskqueue, resultqueue
+from fpdf import FPDF
 
 
 def spawnAgent(agent_id, agent_name, agent_desc, problem_desc):
@@ -30,16 +31,26 @@ Rules:
 Your goal is to finish this task so another agent can later combine your output with results from other workers.
 """
 
-    response = client.models.generate_content(
-        model="gemini-3.6-flash",
-        contents=[
-            types.Part.from_text(text=MASTER_PROMPT_AGENT),
+    response = client.responses.create(
+        model="gpt-5.5",
+        input=[
+            {
+                "role": "system",
+                "content": [
+                    {
+                        "type": "input_text",
+                        "text": MASTER_PROMPT_AGENT,
+                    }
+                ],
+            }
         ],
+        stream=True,
     )
 
-    print(f"================= Call - 1 - subagent: {agent_name}")
-    print(response.text)
-    return response.text
+    print(f"================= Call - subagent: {agent_name} =================")
+    print(response.output_text)
+
+    return response.output_text
 
 
 def TodoAdd(task):
@@ -51,3 +62,31 @@ def TodoRead(id):
         if task.get("id") == id:
             return task
     return None
+
+
+def pdfGen():
+    pdf = FPDF()
+
+    pdf.add_font(
+        "DejaVu",
+        "",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    )
+
+    for result in resultqueue:
+
+        pdf.add_page()
+
+        pdf.set_font("DejaVu", size=16)
+        pdf.cell(text=result["agent_name"])
+        pdf.ln(10)
+
+        pdf.set_font("DejaVu", size=12)
+
+        pdf.multi_cell(
+            w=0,
+            h=8,
+            text=result["agent_response"],
+        )
+
+    pdf.output("Agent_travel_plan.pdf")

@@ -1,8 +1,8 @@
 import os
-from google import genai
+from openai import OpenAI
 from dotenv import load_dotenv
 
 load_dotenv()
-apiKey = os.environ.get("GEMINI_API_KEY")
+apiKey = os.environ.get("OPENAI_KEY")
 
-client = genai.Client(api_key=apiKey)
+client = OpenAI(api_key=apiKey)
